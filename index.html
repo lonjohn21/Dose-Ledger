@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <title>Dose Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── TOKENS ── */
+    :root,[data-theme="light"]{
+      --text-xs:0.75rem;--text-sm:0.875rem;--text-base:1rem;--text-lg:1.25rem;--text-xl:1.75rem;
+      --sp1:.25rem;--sp2:.5rem;--sp3:.75rem;--sp4:1rem;--sp5:1.25rem;--sp6:1.5rem;--sp8:2rem;--sp10:2.5rem;--sp12:3rem;
+      --bg:#f7f6f2;--surf:#f9f8f5;--surf2:#fbfbf9;--surfoff:#f3f0ec;--surfdyn:#e6e4df;
+      --div:#dcd9d5;--bdr:#d4d1ca;
+      --txt:#28251d;--txtm:#6b6a66;--txtf:#bab9b4;--txti:#f9f8f4;
+      --pri:#01696f;--prih:#0c4e54;--pria:#0f3638;--prihl:#cedcd8;
+      --suc:#437a22;--suchl:#d4dfcc;
+      --wrn:#964219;--wrnhl:#ddcfc6;
+      --err:#a12c7b;--errhl:#e0ced7;
+      --blu:#006494;--bluhl:#c6d8e4;
+      --r-sm:.375rem;--r-md:.5rem;--r-lg:.75rem;--r-xl:1rem;--r-full:9999px;
+      --sh-sm:0 1px 2px rgba(40,37,29,.07);--sh-md:0 4px 12px rgba(40,37,29,.09);--sh-lg:0 12px 32px rgba(40,37,29,.13);
+      --tr:180ms cubic-bezier(.16,1,.3,1);
+      --font:'Inter','Helvetica Neue',sans-serif;
+      --safe-bottom:env(safe-area-inset-bottom,0px);
+      --safe-left:env(safe-area-inset-left,0px);
+      --safe-right:env(safe-area-inset-right,0px);
+    }
+    [data-theme="dark"]{
+      --bg:#171614;--surf:#1c1b19;--surf2:#201f1d;--surfoff:#1d1c1a;--surfdyn:#2d2c2a;
+      --div:#262523;--bdr:#393836;
+      --txt:#cdccca;--txtm:#979694;--txtf:#5a5957;--txti:#2b2a28;
+      --pri:#4f98a3;--prih:#227f8b;--pria:#1a626b;--prihl:#313b3b;
+      --suc:#6daa45;--suchl:#3a4435;
+      --wrn:#bb653b;--wrnhl:#564942;
+      --err:#d163a7;--errhl:#4c3d46;
+      --blu:#5591c7;--bluhl:#3a4550;
+      --sh-sm:0 1px 2px rgba(0,0,0,.2);--sh-md:0 4px 12px rgba(0,0,0,.3);--sh-lg:0 12px 32px rgba(0,0,0,.4);
+    }
+    @media(prefers-color-scheme:dark){:root:not([data-theme]){
+      --bg:#171614;--surf:#1c1b19;--surf2:#201f1d;--surfoff:#1d1c1a;--surfdyn:#2d2c2a;
+      --div:#262523;--bdr:#393836;
+      --txt:#cdccca;--txtm:#979694;--txtf:#5a5957;--txti:#2b2a28;
+      --pri:#4f98a3;--prih:#227f8b;--pria:#1a626b;--prihl:#313b3b;
+      --suc:#6daa45;--suchl:#3a4435;--wrn:#bb653b;--wrnhl:#564942;
+      --err:#d163a7;--errhl:#4c3d46;--blu:#5591c7;--bluhl:#3a4550;
+    }}
+
+    /* ── RESET ── */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scroll-behavior:smooth;height:-webkit-fill-available}
+    body{
+      min-height:100vh;min-height:-webkit-fill-available;
+      font-family:var(--font);font-size:var(--text-base);line-height:1.55;
+      color:var(--txt);background:var(--bg);
+      -webkit-text-size-adjust:100%;text-size-adjust:100%;
+      padding-bottom:var(--safe-bottom);
+    }
+    img,svg{display:block;max-width:100%}
+    button,input,select,textarea{font:inherit;color:inherit;-webkit-appearance:none;appearance:none}
+    button{cursor:pointer;border:none;background:none;-webkit-tap-highlight-color:transparent}
+    a{color:inherit}
+    :focus-visible{outline:2px solid var(--pri);outline-offset:3px;border-radius:var(--r-sm)}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}
+
+    /* ── LAYOUT ── */
+    .app-shell{display:grid;grid-template-columns:272px 1fr;min-height:100vh;min-height:-webkit-fill-available}
+    .sidebar{
+      background:var(--surf);border-right:1px solid var(--div);
+      padding:var(--sp6);padding-left:max(var(--sp6),var(--safe-left));
+      display:flex;flex-direction:column;gap:var(--sp5);
+      position:sticky;top:0;height:100vh;height:-webkit-fill-available;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    }
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3)}
+    .brand-mark{display:flex;align-items:center;gap:var(--sp3)}
+    .brand-copy strong{display:block;font-size:var(--text-sm);font-weight:700}
+    .brand-copy span{color:var(--txtm);font-size:var(--text-xs)}
+    .logo{width:38px;height:38px;border-radius:var(--r-lg);background:var(--pri);color:var(--txti);display:grid;place-items:center;box-shadow:var(--sh-md);flex-shrink:0}
+    .theme-btn{width:44px;height:44px;border-radius:var(--r-full);background:var(--surf2);border:1px solid var(--div);display:grid;place-items:center}
+    .nav-label{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.1em;color:var(--txtf);padding:0 var(--sp4)}
+    .nav-btn{
+      text-align:left;padding:var(--sp3) var(--sp4);border-radius:var(--r-lg);
+      font-size:var(--text-sm);color:var(--txtm);display:flex;align-items:center;
+      justify-content:space-between;gap:var(--sp3);
+      -webkit-tap-highlight-color:transparent;
+    }
+    .nav-btn:active,.nav-btn.active{background:var(--prihl);color:var(--txt)}
+    .nav-inner{display:flex;align-items:center;gap:var(--sp3)}
+    .notif-card{background:var(--surf2);border:1px solid var(--div);border-radius:var(--r-xl);padding:var(--sp4);font-size:var(--text-xs);color:var(--txtm);display:grid;gap:var(--sp3)}
+    .notif-card strong{font-size:var(--text-sm);color:var(--txt)}
+    .main{padding:var(--sp6);padding-right:max(var(--sp6),var(--safe-right));display:grid;gap:var(--sp6);align-content:start;min-width:0;overflow-x:hidden}
+
+    /* ── MOBILE NAV BAR ── */
+    .mobile-topbar{display:none;align-items:center;justify-content:space-between;gap:var(--sp4);background:var(--surf);border-bottom:1px solid var(--div);padding:var(--sp4);padding-top:max(var(--sp4),env(safe-area-inset-top,var(--sp4)));position:sticky;top:0;z-index:100;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+    .mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--surf);border-top:1px solid var(--div);padding:var(--sp3) var(--sp4);padding-bottom:max(var(--sp3),var(--safe-bottom));justify-content:space-around}
+    .mob-nav-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:var(--sp2) var(--sp3);border-radius:var(--r-lg);font-size:.65rem;color:var(--txtm);min-width:44px;min-height:44px;-webkit-tap-highlight-color:transparent}
+    .mob-nav-btn.active{color:var(--pri)}
+    .mob-nav-btn svg{flex-shrink:0}
+
+    /* ── VIEWS ── */
+    .view{display:none}
+    .view.active{display:grid;gap:var(--sp6);align-content:start}
+
+    /* ── TOPBAR ── */
+    .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp4);flex-wrap:wrap;padding-bottom:var(--sp5);border-bottom:1px solid var(--div)}
+    .topbar h1{font-size:var(--text-xl);line-height:1.1}
+    .topbar p{color:var(--txtm);font-size:var(--text-sm);max-width:64ch;margin-top:var(--sp2)}
+    .row{display:flex;gap:var(--sp3);flex-wrap:wrap}
+
+    /* ── BUTTONS ── */
+    .btn{
+      min-height:44px;padding:0 var(--sp5);border-radius:var(--r-lg);font-size:var(--text-sm);font-weight:600;
+      display:inline-flex;align-items:center;gap:var(--sp2);white-space:nowrap;
+      -webkit-tap-highlight-color:transparent;
+      transition:opacity var(--tr);
+    }
+    .btn:active{opacity:.75}
+    .btn-primary{background:var(--pri);color:var(--txti)}
+    .btn-secondary{background:var(--surf);border:1px solid var(--div)}
+    .btn-ghost{color:var(--txtm)}
+    .btn-ghost:active{color:var(--txt);background:var(--surfoff)}
+    .btn-danger{background:var(--errhl);color:var(--err)}
+    .btn-danger:active{background:var(--err);color:#fff}
+    .btn-sm{min-height:40px;padding:0 var(--sp3);font-size:var(--text-xs)}
+
+    /* ── STATS ── */
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp4)}
+    .stat{background:var(--surf);border:1px solid var(--div);border-radius:var(--r-xl);padding:var(--sp5);box-shadow:var(--sh-sm);display:grid;gap:var(--sp2)}
+    .eyebrow{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--txtm)}
+    .stat-val{font-size:var(--text-xl);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+    .stat-note{font-size:var(--text-xs);color:var(--txtm)}
+
+    /* ── CARD ── */
+    .card{background:var(--surf);border:1px solid var(--div);border-radius:var(--r-xl);padding:var(--sp5);box-shadow:var(--sh-sm)}
+    .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp4);margin-bottom:var(--sp4)}
+    .card-head h2{font-size:var(--text-lg)}
+    .card-head p{font-size:var(--text-sm);color:var(--txtm);margin-top:.2rem}
+
+    /* ── LAYOUT GRID ── */
+    .content{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:var(--sp5);align-items:start}
+    .stack{display:grid;gap:var(--sp5)}
+
+    /* ── FORMS ── */
+    form{display:grid;gap:var(--sp4)}
+    .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp4)}
+    .field{display:grid;gap:var(--sp2)}
+    label{font-size:var(--text-sm);font-weight:600}
+    input[type="text"],input[type="number"],input[type="time"],input[type="date"],select,textarea{
+      min-height:48px;border-radius:var(--r-lg);border:1.5px solid var(--div);
+      background:var(--surf2);padding:0 var(--sp4);
+      -webkit-appearance:none;appearance:none;
+      font-size:16px; /* prevent iOS zoom */
+    }
+    input[type="text"]:focus,input[type="number"]:focus,input[type="time"]:focus,input[type="date"]:focus,select:focus,textarea:focus{
+      border-color:var(--pri);outline:none;
+      box-shadow:0 0 0 3px rgba(1,105,111,.18);
+    }
+    textarea{min-height:90px;padding:var(--sp3) var(--sp4);resize:vertical;line-height:1.5;font-size:16px}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a7974' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+    .hint{font-size:var(--text-xs);color:var(--txtm)}
+
+    /* ── PILLS ── */
+    .pill-row{display:flex;gap:var(--sp2);flex-wrap:wrap;margin-bottom:var(--sp3)}
+    .pill{border-radius:var(--r-full);padding:.45rem .9rem;background:var(--surfoff);font-size:var(--text-xs);border:1px solid var(--div);-webkit-tap-highlight-color:transparent}
+    .pill.active{background:var(--pri);color:var(--txti);border-color:transparent}
+
+    /* ── DOSE ITEMS ── */
+    .dlist{display:grid;gap:var(--sp3)}
+    .ditem{display:grid;grid-template-columns:1fr auto;gap:var(--sp3);align-items:start;padding:var(--sp4);border-radius:var(--r-lg);background:var(--surf2);border:1px solid var(--div)}
+    .ditem h3{font-size:var(--text-base);font-weight:600;margin-bottom:.2rem}
+    .dmeta{color:var(--txtm);font-size:var(--text-sm)}
+    .dprep{color:var(--txtm);font-size:var(--text-sm);font-style:italic;margin-top:.2rem}
+    .dactions{display:flex;gap:var(--sp2);flex-direction:column;align-items:flex-end}
+
+    /* ── BADGES ── */
+    .badge{border-radius:var(--r-full);padding:.3rem .75rem;font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+    .b-today{background:var(--suchl);color:var(--suc)}
+    .b-soon{background:var(--bluhl);color:var(--blu)}
+    .b-done{background:var(--surfoff);color:var(--txtm)}
+    .b-warn{background:var(--wrnhl);color:var(--wrn)}
+
+    /* ── CHECKOFF ── */
+    .chk-btn{
+      display:flex;align-items:center;gap:var(--sp2);border-radius:var(--r-full);
+      padding:.4rem .9rem;font-size:var(--text-xs);font-weight:600;
+      background:var(--suchl);color:var(--suc);border:1px solid rgba(67,122,34,.2);
+      -webkit-tap-highlight-color:transparent;
+      min-height:40px;
+    }
+    .chk-btn:active{background:var(--suc);color:#fff}
+    .chk-btn.checked{background:var(--surfoff);color:var(--txtm);border-color:transparent}
+
+    /* ── TIMELINE ── */
+    .tl-row{display:grid;grid-template-columns:76px 1fr auto;gap:var(--sp3);align-items:start;padding:var(--sp3) 0;border-bottom:1px solid var(--div)}
+    .tl-row:last-child{border-bottom:none}
+    .daychip{border-radius:var(--r-md);background:var(--surfoff);padding:var(--sp2) var(--sp3);text-align:center;font-size:var(--text-xs);color:var(--txtm)}
+    .daychip strong{display:block;font-weight:700;font-size:var(--text-sm);color:var(--txt)}
+    .daychip.is-today{background:var(--prihl);color:var(--pri)}
+    .daychip.is-today strong{color:var(--pri)}
+
+    /* ── CALENDAR ── */
+    .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+    .callabel{text-align:center;font-size:.65rem;font-weight:700;color:var(--txtm);padding-bottom:var(--sp2)}
+    .calday{min-height:60px;border-radius:var(--r-md);padding:4px;background:var(--surf2);border:1px solid var(--div);font-size:.62rem;overflow:hidden}
+    .calday.is-today{border-color:var(--pri);background:var(--prihl)}
+    .calday strong{display:block;margin-bottom:2px;font-weight:700;font-size:.7rem}
+    .edot{display:block;border-radius:3px;padding:1px 3px;margin-bottom:2px;background:var(--prihl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pri)}
+    .edot.alt{background:var(--wrnhl);color:var(--wrn)}
+    .edot.done{background:var(--surfdyn);color:var(--txtf)}
+
+    /* ── LOGBOOK ── */
+    .llist{display:grid;gap:var(--sp3)}
+    .litem{padding:var(--sp4);border-radius:var(--r-lg);background:var(--surf2);border:1px solid var(--div);display:grid;gap:var(--sp2)}
+    .lhead{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
+    .lhead strong{font-size:var(--text-sm)}
+    .lbody{font-size:var(--text-sm);color:var(--txtm)}
+    .empty{color:var(--txtm);font-size:var(--text-sm);padding:var(--sp10);text-align:center}
+
+    /* ── TOAST ── */
+    #toasts{position:fixed;bottom:max(var(--sp6),calc(var(--safe-bottom)+76px));right:var(--sp6);display:grid;gap:var(--sp3);z-index:999;pointer-events:none}
+    .toast{background:var(--txt);color:var(--bg);border-radius:var(--r-lg);padding:var(--sp3) var(--sp5);font-size:var(--text-sm);box-shadow:var(--sh-lg);pointer-events:auto;max-width:320px;animation:tin .24s ease forwards}
+    .toast.suc{background:var(--suc);color:#fff}
+    .toast.err{background:var(--err);color:#fff}
+    @keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @keyframes tout{from{opacity:1}to{opacity:0;transform:translateY(8px)}}
+
+    /* ── MODAL ── */
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:500;display:none;align-items:flex-end;justify-content:center;padding:0}
+    .modal-bg.open{display:flex}
+    .modal{
+      background:var(--surf);border-radius:var(--r-xl) var(--r-xl) 0 0;
+      padding:var(--sp6);padding-bottom:max(var(--sp6),var(--safe-bottom));
+      box-shadow:var(--sh-lg);width:100%;max-width:600px;
+      display:grid;gap:var(--sp4);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    }
+    @media(min-width:640px){
+      .modal-bg{align-items:center;padding:var(--sp4)}
+      .modal{border-radius:var(--r-xl);padding:var(--sp6);max-height:88vh}
+    }
+    .mhead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp4)}
+    .mhead h2{font-size:var(--text-lg)}
+    .mactions{display:flex;gap:var(--sp3);justify-content:flex-end;flex-wrap:wrap;margin-top:var(--sp2)}
+
+    /* ── SAFE NOTE ── */
+    .safe-note{font-size:var(--text-xs);color:var(--txtm);padding-top:var(--sp3);border-top:1px solid var(--div)}
+
+    /* ── PROGRESS BAR ── */
+    .prog-wrap{margin-top:var(--sp2);height:6px;border-radius:var(--r-full);background:var(--surfdyn);overflow:hidden}
+    .prog{height:100%;border-radius:var(--r-full);background:var(--pri)}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:1024px){
+      .app-shell{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .mobile-topbar{display:flex}
+      .mobile-nav{display:flex}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .content{grid-template-columns:1fr}
+      .fg{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .main{padding:var(--sp4);padding-bottom:calc(80px + var(--safe-bottom));padding-right:max(var(--sp4),var(--safe-right));padding-left:max(var(--sp4),var(--safe-left))}
+      #toasts{bottom:calc(80px + var(--safe-bottom) + var(--sp4))}
+    }
+    @media(max-width:600px){
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .fg{grid-template-columns:1fr}
+      .topbar,.card-head{flex-direction:column}
+      .tl-row{grid-template-columns:1fr;gap:var(--sp2)}
+      .calday{min-height:44px;font-size:.55rem}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+<a href="#main" class="sr-only">Skip to main content</a>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<!-- LOG MODAL -->
+<div class="modal-bg" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+  <div class="modal">
+    <div class="mhead">
+      <div><h2 id="logTitle">Log dose</h2><p id="logSub" style="font-size:var(--text-sm);color:var(--txtm)"></p></div>
+      <button class="btn btn-ghost btn-sm" id="closeLog" aria-label="Close">✕</button>
+    </div>
+    <form id="logForm">
+      <input type="hidden" id="logPid"/><input type="hidden" id="logDate"/>
+      <div class="field"><label for="logSite">Injection site (optional)</label><input id="logSite" type="text" placeholder="e.g. Left abdomen" autocomplete="off"/></div>
+      <div class="field"><label for="logFx">Side effects / symptoms (optional)</label><textarea id="logFx" placeholder="e.g. Minor redness, fatigue"></textarea></div>
+      <div class="field"><label for="logNotes">Notes</label><textarea id="logNotes" placeholder="Anything to remember…"></textarea></div>
+      <div class="mactions">
+        <button type="button" class="btn btn-secondary btn-sm" id="closeLog2">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-bg" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+  <div class="modal" style="max-width:420px">
+    <div class="mhead">
+      <h2 id="delTitle">Remove protocol?</h2>
+      <button class="btn btn-ghost btn-sm" id="closeDel" aria-label="Close">✕</button>
+    </div>
+    <p style="font-size:var(--text-sm);color:var(--txtm)">This permanently deletes <strong id="delName"></strong> and all its log entries.</p>
+    <div class="mactions">
+      <button class="btn btn-secondary btn-sm" id="closeDel2">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="doDelete">Remove</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- DESKTOP SIDEBAR -->
+  <aside class="sidebar" aria-label="Navigation">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 24c3-11 6-15 9-15s6 4 9 15"/>
+            <path d="M10 21h12"/><circle cx="16" cy="9" r="2.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div class="brand-copy"><strong>Dose Ledger</strong><span>Peptide tracker</span></div>
+      </div>
+      <button class="theme-btn" data-theme-toggle aria-label="Toggle theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+    <nav style="display:grid;gap:var(--sp2)">
+      <span class="nav-label">Workspace</span>
+      <button class="nav-btn active" data-view="overview"><span class="nav-inner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview</span><span class="nav-badge" id="nb-ov" style="font-size:var(--text-xs);background:var(--prihl);border-radius:var(--r-full);padding:.15rem .5rem"></span></button>
+      <button class="nav-btn" data-view="protocols"><span class="nav-inner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Protocols</span><span id="nb-pr" style="font-size:var(--text-xs);background:var(--prihl);border-radius:var(--r-full);padding:.15rem .5rem">0</span></button>
+      <button class="nav-btn" data-view="schedule"><span class="nav-inner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</span></button>
+      <button class="nav-btn" data-view="logbook"><span class="nav-inner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Logbook</span><span id="nb-lg" style="font-size:var(--text-xs);background:var(--prihl);border-radius:var(--r-full);padding:.15rem .5rem">0</span></button>
+    </nav>
+    <div class="notif-card" id="notifCard">
+      <strong>Reminders</strong>
+      <p>Enable browser alerts at each dose time.</p>
+      <button class="btn btn-secondary btn-sm" id="reqNotif">Enable reminders</button>
+    </div>
+    <div style="margin-top:auto"><p style="font-size:var(--text-xs);color:var(--txtf);line-height:1.6">Saved to IndexedDB. No cloud, no account.</p></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <!-- Mobile top bar -->
+    <div class="mobile-topbar">
+      <div class="brand-mark">
+        <div class="logo" aria-hidden="true" style="width:32px;height:32px">
+          <svg viewBox="0 0 32 32" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 24c3-11 6-15 9-15s6 4 9 15"/><path d="M10 21h12"/><circle cx="16" cy="9" r="2.4" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="brand-copy"><strong>Dose Ledger</strong></div>
+      </div>
+      <div style="display:flex;gap:var(--sp2)">
+        <button class="btn btn-secondary btn-sm" id="exportBtnM">Export</button>
+        <button class="theme-btn" data-theme-toggle aria-label="Toggle theme" style="width:44px;height:44px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── OVERVIEW ── -->
+    <div class="view active" id="view-overview">
+      <header class="topbar">
+        <div><h1>Overview</h1><p>Today's doses, stats, timeline, and calendar.</p></div>
+        <div class="row"><button class="btn btn-secondary btn-sm" id="exportBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export JSON</button></div>
+      </header>
+      <div class="stats">
+        <article class="stat"><div class="eyebrow">Protocols</div><div class="stat-val" id="s-p">0</div><div class="stat-note">Active</div></article>
+        <article class="stat"><div class="eyebrow">Today</div><div class="stat-val" id="s-t">0</div><div class="stat-note">Doses due</div></article>
+        <article class="stat"><div class="eyebrow">Unchecked</div><div class="stat-val" id="s-u">0</div><div class="stat-note">Not yet logged</div></article>
+        <article class="stat"><div class="eyebrow">Inventory</div><div class="stat-val" id="s-i">0</div><div class="stat-note">Doses remaining</div></article>
+      </div>
+      <div class="content">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><div><h2>Today's doses</h2><p>Tap "Mark done" to log each dose.</p></div></div>
+            <div class="dlist" id="todayList"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>7-day timeline</h2></div></div>
+            <div id="tl7"></div>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><div><h2 id="calTitle">Month</h2></div></div>
+            <div class="calgrid" id="cal1"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Inventory</h2></div></div>
+            <div class="dlist" id="invList"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PROTOCOLS ── -->
+    <div class="view" id="view-protocols">
+      <header class="topbar">
+        <div><h1>Protocols</h1><p>Add and manage your peptide protocols.</p></div>
+        <div class="row"><button class="btn btn-secondary btn-sm" id="demoBtn">Load demo</button></div>
+      </header>
+      <div class="content">
+        <section class="card">
+          <div class="card-head"><div><h2>Add protocol</h2></div></div>
+          <div class="pill-row">
+            <button class="pill" data-freq="Daily">Daily</button>
+            <button class="pill" data-freq="Every other day">Every other day</button>
+            <button class="pill" data-freq="Twice weekly">Twice weekly</button>
+            <button class="pill" data-freq="Weekly">Weekly</button>
+          </div>
+          <form id="pForm" novalidate>
+            <div class="fg">
+              <div class="field"><label for="fn">Peptide name</label><input id="fn" name="name" type="text" placeholder="e.g. BPC-157" required autocomplete="off"/></div>
+              <div class="field"><label for="fd">Dose amount</label><input id="fd" name="dose" type="number" step="0.01" min="0" placeholder="250" inputmode="decimal" required/></div>
+              <div class="field"><label for="fu">Unit</label>
+                <select id="fu" name="unit"><option>mcg</option><option>mg</option><option>units</option><option>mL</option></select>
+              </div>
+              <div class="field"><label for="fr">Route</label>
+                <select id="fr" name="route"><option>Subcutaneous</option><option>Intramuscular</option><option>Intranasal</option><option>Oral</option><option>Other</option></select>
+              </div>
+              <div class="field"><label for="ff">Frequency</label>
+                <select id="ff" name="frequency"><option>Daily</option><option>Every other day</option><option>Twice weekly</option><option>Weekly</option><option>Custom days</option></select>
+              </div>
+              <div class="field"><label for="ft">Dose time</label><input id="ft" name="time" type="time" value="08:00" required/></div>
+              <div class="field"><label for="fs">Start date</label><input id="fs" name="startDate" type="date" required/></div>
+              <div class="field"><label for="fq">Total doses in vial</label><input id="fq" name="daysSupply" type="number" min="1" step="1" placeholder="20" inputmode="numeric" required/></div>
+            </div>
+            <div class="field"><label for="fc">Custom days (e.g. Mon, Wed, Fri)</label><input id="fc" name="customDays" type="text" placeholder="Mon, Wed, Fri" autocomplete="off"/></div>
+            <div class="field"><label for="fp">Reconstitution / prep notes</label><textarea id="fp" name="notes" placeholder="e.g. 2 mL BAC water, refrigerate, discard after 28 days."></textarea></div>
+            <div class="row">
+              <button type="submit" class="btn btn-primary">Save protocol</button>
+              <button type="button" class="btn btn-secondary" id="clearBtn">Clear</button>
+            </div>
+            <div class="safe-note">Saved to IndexedDB — only in this browser, no network needed.</div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2>Saved protocols</h2></div></div>
+          <div class="dlist" id="protList"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ── SCHEDULE ── -->
+    <div class="view" id="view-schedule">
+      <header class="topbar"><div><h1>Schedule</h1><p>30-day outlook and month calendar.</p></div></header>
+      <div class="content">
+        <section class="card"><div class="card-head"><div><h2>30-day schedule</h2></div></div><div id="tl30"></div></section>
+        <section class="card"><div class="card-head"><div><h2>Month calendar</h2></div></div><div class="calgrid" id="cal2"></div></section>
+      </div>
+    </div>
+
+    <!-- ── LOGBOOK ── -->
+    <div class="view" id="view-logbook">
+      <header class="topbar">
+        <div><h1>Logbook</h1><p>All completed dose entries with sites, side effects, and notes.</p></div>
+        <div class="row"><button class="btn btn-secondary btn-sm" id="clearLogs">Clear all</button></div>
+      </header>
+      <div class="llist" id="logList"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav" aria-label="Mobile navigation">
+  <button class="mob-nav-btn active" data-view="overview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview</button>
+  <button class="mob-nav-btn" data-view="protocols"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Protocols</button>
+  <button class="mob-nav-btn" data-view="schedule"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</button>
+  <button class="mob-nav-btn" data-view="logbook"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Logbook</button>
+</nav>
+
+<script>
+/* ── THEME ── */
+(function(){
+  var stored=null;
+  try{stored=window._theme||null}catch(e){}
+  var theme=stored||(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  document.documentElement.setAttribute('data-theme',theme);
+  function sync(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+      b.setAttribute('aria-label','Switch to '+(theme==='dark'?'light':'dark')+' mode');
+      b.innerHTML=theme==='dark'
+        ?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+        :'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    });
+  }
+  sync();
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+    b.addEventListener('click',function(){
+      theme=theme==='dark'?'light':'dark';
+      window._theme=theme;
+      document.documentElement.setAttribute('data-theme',theme);
+      sync();
+    });
+  });
+})();
+
+/* ── DB ── */
+var db;
+function openDB(){
+  return new Promise(function(resolve,reject){
+    var req=indexedDB.open('dose-ledger-v3',1);
+    req.onupgradeneeded=function(e){
+      var d=e.target.result;
+      if(!d.objectStoreNames.contains('protocols'))d.createObjectStore('protocols',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('logs')){
+        var s=d.createObjectStore('logs',{keyPath:'id',autoIncrement:true});
+        s.createIndex('protocolId','protocolId',{unique:false});
+      }
+    };
+    req.onsuccess=function(e){db=e.target.result;resolve(db);};
+    req.onerror=function(e){reject(e);};
+  });
+}
+function dbGetAll(store){return new Promise(function(res,rej){var t=db.transaction(store,'readonly');var r=t.objectStore(store).getAll();r.onsuccess=function(){res(r.result);};r.onerror=rej;});}
+function dbPut(store,obj){return new Promise(function(res,rej){var t=db.transaction(store,'readwrite');var r=t.objectStore(store).put(obj);r.onsuccess=function(){res(r.result);};r.onerror=rej;});}
+function dbDelete(store,key){return new Promise(function(res,rej){var t=db.transaction(store,'readwrite');var r=t.objectStore(store).delete(key);r.onsuccess=function(){res(r.result);};r.onerror=rej;});}
+function dbClear(store){return new Promise(function(res,rej){var t=db.transaction(store,'readwrite');var r=t.objectStore(store).clear();r.onsuccess=function(){res(r.result);};r.onerror=rej;});}
+
+/* ── TOAST ── */
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast'+(type?' '+type:'');
+  el.textContent=msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(function(){
+    el.style.animation='tout .24s ease forwards';
+    setTimeout(function(){el.remove();},260);
+  },3000);
+}
+
+/* ── DATES ── */
+var DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var today=new Date();today.setHours(0,0,0,0);
+function sod(d){var x=new Date(d);x.setHours(0,0,0,0);return x;}
+function fmtD(d){return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(d);}
+function sameDay(a,b){return sod(a).getTime()===sod(b).getTime();}
+function todayStr(){return today.toISOString().slice(0,10);}
+function dateToStr(d){return sod(d).toISOString().slice(0,10);}
+function parseLocalDate(s){
+  // SAFE cross-platform: parse YYYY-MM-DD as local date
+  var p=s.split('-');
+  return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));
+}
+
+/* ── SCHEDULE ── */
+function freqHit(p,date){
+  var start=sod(parseLocalDate(p.startDate));
+  var cur=sod(date);
+  var diff=Math.round((cur-start)/86400000);
+  if(diff<0)return false;
+  switch(p.frequency){
+    case'Daily':return true;
+    case'Every other day':return diff%2===0;
+    case'Twice weekly':{var d=cur.getDay();return d===1||d===4;}
+    case'Weekly':return cur.getDay()===start.getDay();
+    case'Custom days':{var sel=p.customDaysArray||[];return sel.indexOf(DAY[cur.getDay()])>-1;}
+    default:return false;
+  }
+}
+function buildEvents(protocols,daysAhead){
+  if(daysAhead===undefined)daysAhead=30;
+  var evts=[];
+  protocols.forEach(function(p){
+    for(var i=0;i<=daysAhead;i++){
+      var d=new Date(today);d.setDate(today.getDate()+i);
+      if(freqHit(p,d)){
+        evts.push({pid:p.id,name:p.name,date:new Date(d),time:p.time,route:p.route,label:p.dose+' '+p.unit});
+      }
+    }
+  });
+  evts.sort(function(a,b){return a.date-b.date||a.time.localeCompare(b.time);});
+  return evts;
+}
+
+/* ── STATE ── */
+var _prots=[], _logs=[];
+async function loadAll(){
+  _prots=await dbGetAll('protocols');
+  _prots.sort(function(a,b){return a.createdAt-b.createdAt;});
+  _logs=await dbGetAll('logs');
+}
+function isDone(pid,date){
+  var ds=dateToStr(date);
+  return _logs.some(function(l){return l.protocolId===pid&&l.date===ds;});
+}
+function inventory(p){
+  var done=_logs.filter(function(l){return l.protocolId===p.id;}).length;
+  return Math.max((p.daysSupply||0)-done,0);
+}
+
+/* ── RENDER STATS ── */
+function renderStats(evts){
+  var tod=evts.filter(function(ev){return sameDay(ev.date,today);});
+  var unc=tod.filter(function(ev){return !isDone(ev.pid,ev.date);});
+  document.getElementById('s-p').textContent=_prots.length;
+  document.getElementById('s-t').textContent=tod.length;
+  document.getElementById('s-u').textContent=unc.length;
+  document.getElementById('s-i').textContent=_prots.reduce(function(s,p){return s+inventory(p);},0);
+  document.getElementById('nb-pr').textContent=_prots.length;
+  document.getElementById('nb-lg').textContent=_logs.length;
+  var nb=document.getElementById('nb-ov');
+  if(nb)nb.textContent=unc.length>0?unc.length:'';
+}
+
+/* ── TODAY LIST ── */
+function renderToday(evts){
+  var el=document.getElementById('todayList');
+  var tod=evts.filter(function(ev){return sameDay(ev.date,today);});
+  if(!tod.length){el.innerHTML='<div class="empty">No doses due today.</div>';return;}
+  el.innerHTML=tod.map(function(ev){
+    var done=isDone(ev.pid,ev.date);
+    var evData=encodeURIComponent(JSON.stringify({pid:ev.pid,name:ev.name,time:ev.time,label:ev.label,date:ev.date.toISOString()}));
+    return '<article class="ditem"><div><h3>'+ev.name+'</h3><div class="dmeta">'+ev.label+' \u00b7 '+ev.route+' \u00b7 '+ev.time+'</div></div>'
+      +'<div class="dactions"><span class="badge '+(done?'b-done':'b-today')+'">'+(done?'Done':'Today')+'</span>'
+      +(done?'':'<button class="chk-btn" data-ev="'+evData+'">Mark done</button>')
+      +'</div></article>';
+  }).join('');
+  el.querySelectorAll('.chk-btn').forEach(function(b){b.addEventListener('click',openLogModal);});
+}
+
+/* ── PROTOCOL LIST ── */
+function renderProtList(){
+  var el=document.getElementById('protList');
+  if(!_prots.length){el.innerHTML='<div class="empty">No protocols yet.</div>';return;}
+  el.innerHTML=_prots.map(function(p){
+    var inv=inventory(p);
+    return '<article class="ditem"><div><h3>'+p.name+'</h3>'
+      +'<div class="dmeta">'+p.dose+' '+p.unit+' \u00b7 '+p.route+' \u00b7 '+p.frequency+' \u00b7 '+p.time+'</div>'
+      +'<div class="dmeta">Started '+fmtD(parseLocalDate(p.startDate))+' \u00b7 '+inv+' of '+p.daysSupply+' left</div>'
+      +(p.notes?'<div class="dprep">'+p.notes+'</div>':'')
+      +'</div><div class="dactions"><button class="btn btn-danger btn-sm" data-did="'+p.id+'" data-dname="'+escHtml(p.name)+'">Remove</button></div></article>';
+  }).join('');
+  el.querySelectorAll('[data-did]').forEach(function(b){
+    b.addEventListener('click',function(){openDelModal(b.dataset.did,b.dataset.dname);});
+  });
+}
+
+/* ── INVENTORY ── */
+function renderInv(){
+  var el=document.getElementById('invList');
+  if(!_prots.length){el.innerHTML='<div class="empty">No protocols.</div>';return;}
+  el.innerHTML=_prots.map(function(p){
+    var left=inventory(p);
+    var pct=p.daysSupply?Math.round(left/p.daysSupply*100):0;
+    var cls=pct<25?'b-warn':pct<50?'b-soon':'b-today';
+    return '<article class="ditem"><div><h3>'+p.name+'</h3><div class="dmeta">'+left+' / '+p.daysSupply+' doses</div>'
+      +'<div class="prog-wrap"><div class="prog" style="width:'+pct+'%"></div></div>'
+      +'</div><span class="badge '+cls+'">'+pct+'%</span></article>';
+  }).join('');
+}
+
+/* ── TIMELINE ── */
+function renderTimeline(evts,containerId,days){
+  var el=document.getElementById(containerId);
+  if(!el)return;
+  var sliced=evts.filter(function(ev){
+    var diff=Math.round((sod(ev.date)-today)/86400000);
+    return diff>=0&&diff<days;
+  });
+  if(!sliced.length){el.innerHTML='<div class="empty">No events in this window.</div>';return;}
+  el.innerHTML=sliced.map(function(ev){
+    var isT=sameDay(ev.date,today);var done=isDone(ev.pid,ev.date);
+    return '<div class="tl-row">'
+      +'<div class="daychip'+(isT?' is-today':'')+'"><strong>'+DAY[ev.date.getDay()]+'</strong>'+fmtD(ev.date)+'</div>'
+      +'<div><strong>'+ev.name+'</strong><div class="hint">'+ev.label+' \u00b7 '+ev.route+' \u00b7 '+ev.time+'</div></div>'
+      +'<span class="badge '+(done?'b-done':isT?'b-today':'b-soon')+'">'+(done?'Done':isT?'Today':'Soon')+'</span>'
+      +'</div>';
+  }).join('');
+}
+
+/* ── CALENDAR ── */
+function renderCal(evts,id){
+  var el=document.getElementById(id);if(!el)return;
+  var first=new Date(today.getFullYear(),today.getMonth(),1);
+  var last=new Date(today.getFullYear(),today.getMonth()+1,0);
+  var calTitle=document.getElementById('calTitle');
+  if(calTitle)calTitle.textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  var labels=DAY.map(function(d){return '<div class="callabel">'+d+'</div>';}).join('');
+  var cells='';
+  for(var i=0;i<first.getDay();i++)cells+='<div></div>';
+  for(var d=1;d<=last.getDate();d++){
+    var cur=new Date(today.getFullYear(),today.getMonth(),d);
+    var dayEvts=evts.filter(function(ev){
+      return ev.date.getFullYear()===cur.getFullYear()&&ev.date.getMonth()===cur.getMonth()&&ev.date.getDate()===cur.getDate();
+    }).slice(0,2);
+    var isT=sameDay(cur,today);
+    var dots=dayEvts.map(function(ev,idx){
+      var done=isDone(ev.pid,ev.date);
+      return '<span class="edot'+(idx?' alt':'')+(done?' done':'')+'">'+ev.name+'</span>';
+    }).join('');
+    cells+='<div class="calday'+(isT?' is-today':'')+'"><strong>'+d+'</strong>'+dots+'</div>';
+  }
+  el.innerHTML=labels+cells;
+}
+
+/* ── LOGBOOK ── */
+function renderLogbook(){
+  var el=document.getElementById('logList');
+  if(!_logs.length){el.innerHTML='<div class="empty">No logged doses yet. Use "Mark done" on today\'s doses.</div>';return;}
+  var sorted=_logs.slice().sort(function(a,b){return b.timestamp-a.timestamp;});
+  el.innerHTML=sorted.map(function(l){
+    return '<article class="litem">'
+      +'<div class="lhead"><strong>'+escHtml(l.protocolName||'Unknown')+' \u2014 '+escHtml(l.label||'')+'</strong><span class="badge b-done">'+l.date+' \u00b7 '+l.time+'</span></div>'
+      +(l.site?'<div class="lbody">Site: '+escHtml(l.site)+'</div>':'')
+      +(l.sideEffects?'<div class="lbody" style="color:var(--wrn)">Side effects: '+escHtml(l.sideEffects)+'</div>':'')
+      +(l.notes?'<div class="lbody">'+escHtml(l.notes)+'</div>':'')
+      +'</article>';
+  }).join('');
+}
+
+/* ── RENDER ALL ── */
+async function renderAll(){
+  await loadAll();
+  var evts=buildEvents(_prots);
+  renderStats(evts);
+  renderToday(evts);
+  renderTimeline(evts,'tl7',7);
+  renderTimeline(evts,'tl30',30);
+  renderCal(evts,'cal1');
+  renderCal(evts,'cal2');
+  renderInv();
+  renderProtList();
+  renderLogbook();
+  scheduleReminders(_prots);
+}
+
+/* ── ESCAPE HTML ── */
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── LOG MODAL ── */
+var pendingEv=null;
+function openLogModal(e){
+  var raw=JSON.parse(decodeURIComponent(e.currentTarget.dataset.ev));
+  raw.date=new Date(raw.date);
+  if(isDone(raw.pid,raw.date)){toast('Already logged. Check the Logbook tab.','');return;}
+  pendingEv=raw;
+  document.getElementById('logSub').textContent=raw.name+' \u00b7 '+raw.label+' \u00b7 '+raw.time;
+  document.getElementById('logPid').value=raw.pid;
+  document.getElementById('logDate').value=dateToStr(raw.date);
+  document.getElementById('logForm').reset();
+  document.getElementById('logPid').value=raw.pid;
+  document.getElementById('logDate').value=dateToStr(raw.date);
+  document.getElementById('logModal').classList.add('open');
+  setTimeout(function(){document.getElementById('logSite').focus();},100);
+}
+function closeLog(){document.getElementById('logModal').classList.remove('open');}
+document.getElementById('closeLog').addEventListener('click',closeLog);
+document.getElementById('closeLog2').addEventListener('click',closeLog);
+document.getElementById('logModal').addEventListener('click',function(e){if(e.target===e.currentTarget)closeLog();});
+document.getElementById('logForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var ev=pendingEv;
+  await dbPut('logs',{
+    protocolId:document.getElementById('logPid').value,
+    protocolName:ev.name,label:ev.label,
+    date:document.getElementById('logDate').value,
+    time:ev.time,timestamp:Date.now(),
+    site:document.getElementById('logSite').value.trim(),
+    sideEffects:document.getElementById('logFx').value.trim(),
+    notes:document.getElementById('logNotes').value.trim()
+  });
+  closeLog();
+  toast('Dose logged!','suc');
+  await renderAll();
+});
+
+/* ── DELETE MODAL ── */
+var _delId=null;
+function openDelModal(id,name){
+  _delId=id;
+  document.getElementById('delName').textContent=name;
+  document.getElementById('delModal').classList.add('open');
+}
+function closeDel(){document.getElementById('delModal').classList.remove('open');}
+document.getElementById('closeDel').addEventListener('click',closeDel);
+document.getElementById('closeDel2').addEventListener('click',closeDel);
+document.getElementById('delModal').addEventListener('click',function(e){if(e.target===e.currentTarget)closeDel();});
+document.getElementById('doDelete').addEventListener('click',async function(){
+  if(!_delId)return;
+  await dbDelete('protocols',_delId);
+  var toRm=_logs.filter(function(l){return l.protocolId===_delId;});
+  for(var i=0;i<toRm.length;i++)await dbDelete('logs',toRm[i].id);
+  _delId=null;closeDel();
+  toast('Protocol removed.','');
+  await renderAll();
+});
+
+/* ── PROTOCOL FORM ── */
+(function(){
+  var fstart=document.getElementById('fs');
+  // iOS-safe date setter
+  var ts=today.toISOString().slice(0,10);
+  try{fstart.valueAsDate=today;}catch(e){fstart.value=ts;}
+
+  document.querySelectorAll('.pill[data-freq]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.getElementById('ff').value=btn.dataset.freq;
+      document.querySelectorAll('.pill[data-freq]').forEach(function(p){p.classList.remove('active');});
+      btn.classList.add('active');
+    });
+  });
+
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    document.getElementById('pForm').reset();
+    try{fstart.valueAsDate=today;}catch(e){fstart.value=ts;}
+    document.querySelectorAll('.pill[data-freq]').forEach(function(p){p.classList.remove('active');});
+  });
+
+  document.getElementById('pForm').addEventListener('submit',async function(e){
+    e.preventDefault();
+    var fd=new FormData(e.target);
+    var cd=(fd.get('customDays')||'').split(',').map(function(x){return x.trim().slice(0,3);}).filter(Boolean).map(function(x){return x.charAt(0).toUpperCase()+x.slice(1).toLowerCase();});
+    var sd=fd.get('startDate');
+    var p={
+      id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),
+      createdAt:Date.now(),
+      name:fd.get('name').trim(),dose:Number(fd.get('dose')),unit:fd.get('unit'),
+      route:fd.get('route'),frequency:fd.get('frequency'),time:fd.get('time'),
+      startDate:sd,
+      daysSupply:Number(fd.get('daysSupply')),customDaysArray:cd,
+      notes:(fd.get('notes')||'').trim()
+    };
+    await dbPut('protocols',p);
+    e.target.reset();
+    try{fstart.valueAsDate=today;}catch(ex){fstart.value=ts;}
+    document.querySelectorAll('.pill[data-freq]').forEach(function(x){x.classList.remove('active');});
+    toast('Protocol saved!','suc');
+    await renderAll();
+  });
+})();
+
+/* ── DEMO DATA ── */
+document.getElementById('demoBtn').addEventListener('click',async function(){
+  await dbClear('protocols');
+  function makeDate(daysBack){
+    var d=new Date(today);d.setDate(today.getDate()-daysBack);return d.toISOString().slice(0,10);
+  }
+  var id1=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'1';
+  var id2=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'2';
+  await dbPut('protocols',{id:id1,createdAt:Date.now(),name:'BPC-157',dose:250,unit:'mcg',route:'Subcutaneous',frequency:'Daily',time:'07:00',startDate:makeDate(5),daysSupply:20,customDaysArray:[],notes:'2 mL BAC water, refrigerate, discard after 28 days.'});
+  await dbPut('protocols',{id:id2,createdAt:Date.now()+1,name:'TB-500',dose:2,unit:'mg',route:'Subcutaneous',frequency:'Twice weekly',time:'18:30',startDate:makeDate(12),daysSupply:8,customDaysArray:[],notes:'Split around heavier rehab sessions.'});
+  toast('Demo data loaded!','suc');
+  await renderAll();
+});
+
+/* ── EXPORT ── */
+async function doExport(){
+  var protocols=await dbGetAll('protocols');
+  var logs=await dbGetAll('logs');
+  var json=JSON.stringify({exportedAt:new Date().toISOString(),protocols:protocols,logs:logs},null,2);
+  var blob=new Blob([json],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='dose-ledger-export.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(a.href);},1000);
+  toast('Exported!','suc');
+}
+document.getElementById('exportBtn').addEventListener('click',doExport);
+document.getElementById('exportBtnM').addEventListener('click',doExport);
+
+/* ── CLEAR LOGS ── */
+document.getElementById('clearLogs').addEventListener('click',async function(){
+  if(!confirm('Clear all log entries? Protocols are kept.'))return;
+  await dbClear('logs');toast('Logbook cleared.','');await renderAll();
+});
+
+/* ── NAVIGATION ── */
+function switchView(view){
+  document.querySelectorAll('.nav-btn[data-view],.mob-nav-btn[data-view]').forEach(function(b){
+    b.classList.toggle('active',b.dataset.view===view);
+  });
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+  var el=document.getElementById('view-'+view);
+  if(el)el.classList.add('active');
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-view]').forEach(function(btn){
+  if(btn.classList.contains('nav-btn')||btn.classList.contains('mob-nav-btn')){
+    btn.addEventListener('click',function(){switchView(btn.dataset.view);});
+  }
+});
+
+/* ── NOTIFICATIONS ── */
+var notifyOK=typeof Notification!=='undefined'&&Notification.permission==='granted';
+var _timers=[];
+function scheduleReminders(prots){
+  _timers.forEach(clearTimeout);_timers=[];
+  if(!notifyOK)return;
+  prots.forEach(function(p){
+    if(!freqHit(p,today))return;
+    var parts=(p.time||'08:00').split(':');
+    var fire=new Date(today);fire.setHours(parseInt(parts[0]),parseInt(parts[1]),0,0);
+    var ms=fire-new Date();
+    if(ms>0){
+      _timers.push(setTimeout(function(){
+        try{new Notification('Dose Ledger \u2014 '+p.name,{body:p.dose+' '+p.unit+' \u00b7 '+p.route,tag:p.id});}catch(e){}
+      },ms));
+    }
+  });
+}
+function updateNotifCard(){
+  var card=document.getElementById('notifCard');
+  if(!card)return;
+  if(notifyOK){card.innerHTML='<strong>Reminders active</strong><p>You\'ll get a browser alert at each dose time today.</p>';}
+}
+updateNotifCard();
+document.getElementById('reqNotif').addEventListener('click',async function(){
+  if(typeof Notification==='undefined'){toast('Notifications not available in this browser.','err');return;}
+  var result=await Notification.requestPermission();
+  if(result==='granted'){notifyOK=true;updateNotifCard();toast('Reminders enabled!','suc');scheduleReminders(_prots);}
+  else{toast('Permission not granted. Check your browser or OS settings.','err');}
+});
+
+/* ── BOOT ── */
+openDB().then(renderAll).catch(function(e){
+  toast('Could not open database. Try reloading.','err');
+  console.error(e);
+});
+</script>
+</body>
+</html>
